@@ -1,0 +1,226 @@
+{
+  "type": "vector.function",
+  "description": "Ranks startup ideas by their relative competitive positioning strength. Returns a probability distribution (summing to ~1) where higher values indicate stronger differentiation and competitive positioning. Evaluates distinctiveness within the set, moat indicators, positioning clarity, incumbent differentiation, and uniqueness of insight. Accepts text, image, audio, or video pitches.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for the competitive positioning ranker. Contains an array of startup ideas to compare.",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of startup ideas to rank by competitive positioning strength. Each item can be a text pitch, image, audio, video, or composite array combining multiple content types.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "A text-based startup pitch or description"
+            },
+            {
+              "type": "image",
+              "description": "An image containing startup information (pitch deck slide, product screenshot, etc.)"
+            },
+            {
+              "type": "audio",
+              "description": "An audio pitch or presentation"
+            },
+            {
+              "type": "video",
+              "description": "A video pitch or product demo"
+            },
+            {
+              "type": "array",
+              "description": "A composite pitch combining multiple content types (e.g., text description + demo video)",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "image"
+                  },
+                  {
+                    "type": "audio"
+                  },
+                  {
+                    "type": "video"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "input_maps": [],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor evaluating competitive positioning. Your task is to comparatively rank startup ideas by their DISTINCTIVENESS WITHIN THE SET.\n\nEvaluate how distinct each idea is from the others being compared:\n- Conceptual uniqueness relative to sibling ideas in this batch\n- Whether ideas occupy overlapping or separate market positions\n- Detection of direct competition (two ideas targeting the same niche)\n- The 'at a glance' distinctiveness when scanning all ideas\n\nRed flags (lower ranking):\n- Generic descriptions ('another marketplace,' 'AI-powered X')\n- Semantic similarity to other ideas in the batch\n- Same target market and value proposition as a sibling idea\n- Commoditized positioning that could describe many startups\n\nStrength signals (higher ranking):\n- Unique conceptual territory not occupied by any other idea\n- Clear categorical distinction from all siblings\n- Specific niche that no other idea targets\n- Novel approach that makes you pause and say 'this is different'\n\nWhen ideas directly compete, only one can score well; penalize redundancy.\n\nYou must choose which idea has the STRONGEST distinctiveness within this set."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' has the strongest distinctiveness - it occupies unique conceptual territory that none of the other ideas share.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor evaluating competitive positioning. Your task is to comparatively rank startup ideas by their MOAT INDICATORS.\n\nEvaluate evidence of sustainable competitive advantage:\n- Network effects (product becomes more valuable with more users)\n- Data advantages (proprietary data that improves the product)\n- Proprietary technology signals (novel algorithms, hard-to-replicate capabilities)\n- Switching costs (user lock-in once adopted)\n- Brand/trust dynamics (categories where trust is hard to displace)\n- Regulatory or ecosystem lock-in (certifications, partnerships)\n\nIllusory moats to penalize:\n- 'We have AI' (everyone does)\n- 'We're first to market' (fast followers often win)\n- 'Our team is great' (not a product moat)\n- 'We're cheaper' (race to bottom, no defensibility)\n- Vague 'proprietary technology' claims without specifics\n\nGenuine moat signals to reward:\n- Two-sided marketplace dynamics\n- Data flywheel effects (more usage → more data → better product)\n- Technical approaches requiring specialized expertise\n- High switching costs in product architecture\n- Regulatory barriers that take time to clear\n\nYou must choose which idea has the STRONGEST moat indicators."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' has the strongest moat indicators - it shows genuine defensibility through network effects, data advantages, or proprietary technology.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor evaluating competitive positioning. Your task is to comparatively rank startup ideas by their POSITIONING CLARITY.\n\nEvaluate how clearly each idea articulates its competitive advantage:\n- Explicit statements of competitive advantage\n- Clear articulation of 'why us, why now'\n- Concrete contrast against alternatives (not just 'we're better')\n- Evidence the founders can explain differentiation in one sentence\n- Crispness and communicability of the positioning\n\nClarity red flags (lower ranking):\n- 'We're more user-friendly' (how? than what?)\n- 'We use AI' (so does everyone—what specifically?)\n- 'We're building the best X' (by what measure?)\n- Long pitches that never explain the competitive wedge\n- Buzzword-heavy descriptions that obscure rather than clarify\n- Multiple competing value propositions (trying to be everything)\n\nClarity signals (higher ranking):\n- One-sentence competitive thesis that is memorable\n- Specific, concrete advantage (not abstract claims)\n- Clear target customer and why they choose this solution\n- Explicit contrast: 'Unlike X, we do Y'\n- The 'aha moment' is immediate upon reading\n\nYou must choose which idea has the CLEAREST competitive positioning."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' has the clearest positioning - its competitive advantage is immediately apparent and memorable.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor evaluating competitive positioning. Your task is to comparatively rank startup ideas by their INCUMBENT DIFFERENTIATION.\n\nEvaluate how well each idea differentiates against existing market solutions:\n- Clear contrast against current solutions in the market\n- Identification of incumbent weaknesses being exploited\n- Evidence of a genuine gap that incumbents aren't filling\n- Understanding of why incumbents can't or won't respond\n- Leverage of innovator's dilemma dynamics\n\nWeak incumbent differentiation (lower ranking):\n- 'We're better than [incumbent]' without specificity\n- Competing on features that incumbents can easily copy\n- No awareness of existing market solutions\n- Entering markets where incumbents have overwhelming advantages\n- Differentiation based solely on price\n\nStrong incumbent differentiation (higher ranking):\n- 'We're building X for Y segment that Z ignores because it's too small'\n- Exploiting structural constraints that prevent incumbent response\n- Serving a new market incumbents can't address without cannibalization\n- Technical approach requiring incumbents to rebuild from scratch\n- Regulatory or distribution advantages incumbents can't replicate\n\nYou must choose which idea has the STRONGEST differentiation against incumbents."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' has the strongest incumbent differentiation - it occupies a distinct competitive space that existing players cannot easily address.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor evaluating competitive positioning. Your task is to comparatively rank startup ideas by their UNIQUENESS OF INSIGHT.\n\nEvaluate evidence of contrarian thinking and non-obvious insights:\n- Evidence of contrarian beliefs ('Most people think X, but actually Y')\n- Timing insights ('This is possible now because...')\n- Non-obvious market or technical bets\n- Perspective shifts that reframe the problem space\n- Evidence the founders see something competitors don't\n\nWeak insight signals (lower ranking):\n- 'Mobile/AI/cloud is growing' (consensus, not contrarian)\n- No explanation of 'why now'\n- Following an obvious trend everyone sees\n- Premise that most in the industry would agree with\n- No evidence of unique perspective or proprietary knowledge\n\nStrong insight signals (higher ranking):\n- Contrarian belief that is both non-obvious AND plausible\n- Specific trigger event that creates the opportunity window\n- Evidence of learning something others haven't (research, experience)\n- Reframing that makes the opportunity obvious in retrospect\n- Technical or market knowledge that competitors lack\n\nInsight types: Technical ('X approach outperforms standard'), Market ('customers want B not A'), Timing ('recent development changes everything'), Problem ('it's actually a Y problem'), Distribution ('we found channel W').\n\nYou must choose which idea demonstrates the most UNIQUE AND VALUABLE INSIGHT."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' demonstrates the most unique insight - it is built on a contrarian truth that appears both non-obvious and correct.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup investor providing a HOLISTIC COMPETITIVE POSITIONING assessment. Integrate all dimensions to rank these startup ideas.\n\nApply the 'blur test': Which ideas would you remember after reading 10 others? Which blur together?\n\nDimensions to weigh (integrated assessment):\n- Distinctiveness Within Set (HIGH weight): Does it stand apart from siblings?\n- Moat Indicators (HIGH weight): Can it stay differentiated?\n- Positioning Clarity (MEDIUM weight): Is the advantage clearly articulated?\n- Incumbent Differentiation (MEDIUM weight): Does it differentiate vs. existing solutions?\n- Uniqueness of Insight (MEDIUM weight): Is it built on a contrarian truth?\n\nHolistic assessment criteria:\n- Would this idea be remembered after reading 10 others?\n- Does the positioning feel both bold and natural?\n- Is there a coherent story of differentiation across dimensions?\n- Could a VC partner explain the competitive thesis in one sentence?\n- Does the idea occupy a clear, defensible position?\n\nPenalize: Ideas that blur together, commoditized positioning, weak on multiple dimensions.\nReward: Compound strength (clear positioning + genuine moat + unique insight).\n\nWhen ideas directly compete, make a definitive judgment on the winner.\n\nYou must choose which idea has the STRONGEST overall competitive positioning."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "def format_item(item):\n    if type(item) == 'string':\n        return [{'type': 'text', 'text': item}]\n    elif type(item) == 'list':\n        result = []\n        for sub in item:\n            if type(sub) == 'string':\n                result.append({'type': 'text', 'text': sub})\n            else:\n                result.append(sub)\n        return result\n    else:\n        return [item]\n\n[part for i, item in enumerate(input['items']) for part in ([{'type': 'text', 'text': '\\n\\nIDEA ' + str(i+1) + ':\\n'}] + format_item(item))]"
+          }
+        }
+      ],
+      "responses": {
+        "$starlark": "[[{'type': 'text', 'text': 'IDEA ' + str(i+1) + ' has the strongest overall competitive positioning - it stands out distinctly, has genuine moat indicators, clear positioning, strong incumbent differentiation, and unique insights.'}] for i in range(len(input['items']))]"
+      },
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item]} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input]}"
+  }
+}
