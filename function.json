@@ -1,6 +1,6 @@
 {
   "type": "vector.function",
-  "description": "Ranks startup ideas by their relative competitive positioning strength. Returns a probability distribution (summing to ~1) where higher values indicate stronger differentiation and competitive positioning. Evaluates distinctiveness within the set, moat indicators, positioning clarity, incumbent differentiation, and uniqueness of insight. Accepts text, image, audio, or video pitches.",
+  "description": "Ranks startup ideas by competitive positioning strength. Returns a probability distribution (summing to ~1) where higher values indicate stronger differentiation. Evaluates distinctiveness, moat indicators, positioning clarity, incumbent differentiation, and uniqueness of insight.",
   "input_schema": {
     "type": "object",
     "description": "Input for the competitive positioning ranker. Contains an array of startup ideas to compare.",
